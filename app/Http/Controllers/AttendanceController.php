@@ -86,6 +86,9 @@ class AttendanceController extends Controller
      */
     public function index(Request $request)
     {
+        // Auto-cancel tasks in 'review' that were not approved on their submission day
+        ProjectTask::cleanupExpiredReviews();
+
         $currentUser = Auth::user();
         $users = User::where('role', 'user')->orderBy('nama', 'asc')->get();
         $absensiStatuses = MasterData::options(MasterData::ABSENSI_STATUS);
@@ -249,6 +252,19 @@ class AttendanceController extends Controller
             }
         }
 
+        // Check if user's only active task is a module-assignment task
+        $activeModuleAssignment = null;
+        if ($hasActiveTask) {
+            $allActiveCombined = $myActiveTasks->merge($myRevisionTasks)->merge($myReviewTasks);
+            $onlyModuleAssignments = $allActiveCombined->filter(fn ($t) => $t->isModuleAssignment());
+            $otherActiveTasks = $allActiveCombined->filter(fn ($t) => !$t->isModuleAssignment());
+
+            if ($onlyModuleAssignments->isNotEmpty() && $otherActiveTasks->isEmpty()) {
+                // User only has a module assignment active — let them pick sub-tasks
+                $activeModuleAssignment = $onlyModuleAssignments->first();
+            }
+        }
+
         if ($hasActiveTask) {
             $activeTaskIds = $myActiveTasks->pluck('id')
                 ->merge($myRevisionTasks->pluck('id'))
@@ -257,10 +273,23 @@ class AttendanceController extends Controller
             $availableTasks = ProjectTask::with(['project', 'module', 'user'])
                 ->whereIn('id', $activeTaskIds)
                 ->get();
-            $allAvailableTasks = collect();
+
+            if ($activeModuleAssignment && $activeModuleAssignment->module_id) {
+                // Show sub-tasks for the active module so user can pick one
+                $allAvailableTasks = ProjectTask::with(['project', 'module', 'user'])
+                    ->where('module_id', $activeModuleAssignment->module_id)
+                    ->whereNull('user_id')
+                    ->where('status', 'belum_dikerjakan')
+                    ->orderBy('tanggal_selesai')
+                    ->orderBy('judul')
+                    ->get();
+            } else {
+                $allAvailableTasks = collect();
+            }
             $availableModules = collect();
             $allAvailableModules = collect();
         } else {
+            $activeModuleAssignment = null;
             if ($selectedProject) {
                 // Semua task yang belum diambil pada proyek terpilih
                 $allAvailableTasks = ProjectTask::with(['project', 'module', 'user'])
@@ -325,7 +354,8 @@ class AttendanceController extends Controller
             'availableModules',
             'allAvailableModules',
             'allActiveProjects',
-            'selectedProject'
+            'selectedProject',
+            'activeModuleAssignment'
         ));
     }
 

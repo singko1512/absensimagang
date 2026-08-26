@@ -471,7 +471,7 @@
             </div>
 
             <!-- Available Tasks & Warnings -->
-            @if ($hasActiveTask)
+            @if ($hasActiveTask && !$activeModuleAssignment)
                 <div class="focus-banner mb-4">
                     <div class="focus-banner-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
                     <div>
@@ -479,6 +479,56 @@
                         <p class="text-muted small mb-0 mt-0.5">Selesaikan tugas aktif Anda atau klik tombol <strong>Batal Pilih</strong> pada tugas di atas jika ingin mengganti proyek.</p>
                     </div>
                 </div>
+            @elseif ($hasActiveTask && $activeModuleAssignment)
+                {{-- User has taken a module — show sub-tasks to pick from --}}
+                <div class="focus-banner mb-3" style="background: rgba(99,102,241,0.08); border-color: rgba(99,102,241,0.25);">
+                    <div class="focus-banner-icon" style="background: rgba(99,102,241,0.15); color: var(--primary);"><i class="fa-solid fa-cubes"></i></div>
+                    <div>
+                        <div class="fw-bold text-dark small">Modul Diambil: {{ $activeModuleAssignment->module?->nama ?? Str::after($activeModuleAssignment->judul, 'Pengerjaan Modul: ') }}</div>
+                        <p class="text-muted small mb-0 mt-0.5">Pilih sub-tugas yang ada di dalam modul ini, atau klik <strong>Batal Pilih</strong> untuk kembali memilih tugas lain.</p>
+                    </div>
+                </div>
+                @if ($allAvailableTasks->isNotEmpty())
+                    <div class="ws-card mb-4">
+                        <div class="ws-card-header">
+                            <h6 class="mb-0"><i class="fa-solid fa-list-check me-2" style="color:var(--primary);"></i>Sub-Tugas Modul yang Tersedia</h6>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 rounded-pill" style="font-size:0.75rem;">
+                                {{ $allAvailableTasks->count() }} tugas
+                            </span>
+                        </div>
+                        <div class="ws-card-body">
+                            <div class="row g-2">
+                                @foreach ($allAvailableTasks as $task)
+                                    <div class="col-md-6">
+                                        <div class="task-item p-3 h-100 d-flex flex-column justify-content-between rounded-3 border bg-white" style="border-color: var(--border) !important;">
+                                            <div>
+                                                <div class="fw-bold text-dark mb-1" style="font-size:0.85rem;">{{ $task->judul }}</div>
+                                                @if ($task->deskripsi)
+                                                    <p class="text-muted mb-2" style="font-size:0.75rem; line-height:1.4;">{{ Str::limit($task->deskripsi, 85) }}</p>
+                                                @endif
+                                                <div class="text-muted" style="font-size:0.72rem;">
+                                                    <i class="fa-regular fa-calendar-xmark me-1"></i>Batas: {{ $task->tanggal_selesai ? $task->tanggal_selesai->translatedFormat('d M Y') : '-' }}
+                                                </div>
+                                            </div>
+                                            <div class="mt-2 pt-2 border-top" style="border-color: rgba(0,0,0,0.06) !important;">
+                                                <form action="{{ route('absensi.task.ambil', $task) }}" method="POST">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-outline-primary btn-sm w-100 rounded-pill">
+                                                        <i class="fa-solid fa-hand-holding-hand me-1"></i> Ambil Sub-Tugas Ini
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                @else
+                    <div class="text-center py-3 text-muted small">
+                        <i class="fa-solid fa-circle-check text-success me-1"></i> Semua sub-tugas modul ini sudah diambil atau belum ada.
+                    </div>
+                @endif
             @else
                 <div class="ws-card mb-4">
                     <div class="ws-card-header d-flex justify-content-between align-items-center">
@@ -971,10 +1021,7 @@
                         <span class="small fw-semibold"><span class="stat-dot" style="background:#fdcb6e;"></span>Izin</span>
                         <span class="badge bg-warning-subtle text-warning">{{ $stats['izin'] }} hari</span>
                     </div>
-                </div>
-                <div class="text-muted text-center mt-3" style="font-size: 0.72rem;">
-                    Total hari kerja: {{ $stats['total_hari_kerja'] }} hari
-                </div>
+                </div>{{-- /stat-rows --}}
             </div>
         </div>
     </div> <!-- /row -->

@@ -106,4 +106,55 @@ class ProjectTask extends Model
     {
         return str_starts_with((string) $this->judul, self::MODULE_ASSIGNMENT_PREFIX);
     }
+
+    /**
+     * Auto-cancel tasks stuck in 'review' status from a previous day.
+     * Called at the start of both AttendanceController@index and AdminController@dashboard.
+     */
+    public static function cleanupExpiredReviews(): void
+    {
+        $today = \Carbon\Carbon::today(config('app.timezone'));
+
+        $expiredTasks = self::where('status', 'review')
+            ->whereNotNull('tanggal_selesai_kerja')
+            ->where('tanggal_selesai_kerja', '<', $today->toDateTimeString())
+            ->get();
+
+        foreach ($expiredTasks as $task) {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($task) {
+                $userId    = $task->user_id;
+                $isModuleTask = $task->isModuleAssignment();
+                $moduleId  = $task->module_id;
+
+                // Remove dependent records first
+                \Illuminate\Support\Facades\DB::table('md_project_note_replies')->where('task_id', $task->id)->delete();
+                \Illuminate\Support\Facades\DB::table('md_work_submissions')->where('task_id', $task->id)->delete();
+                \Illuminate\Support\Facades\DB::table('md_project_task_participants')->where('task_id', $task->id)->delete();
+
+                if ($isModuleTask) {
+                    $task->delete();
+                    if ($moduleId) {
+                        $module = \App\Models\ProjectModule::find($moduleId);
+                        $module?->recalculateProgress();
+                    }
+                } else {
+                    $task->update([
+                        'user_id'             => null,
+                        'status'              => 'belum_dikerjakan',
+                        'catatan_revisi'      => null,
+                        'laporan_kerja'       => null,
+                        'file_lampiran'       => null,
+                        'tanggal_selesai_kerja' => null,
+                    ]);
+                    $task->recalculateModuleProgress();
+                }
+
+                \App\Models\ActivityLog::create([
+                    'user_id'    => $userId,
+                    'project_id' => $task->project_id,
+                    'aktivitas'  => 'Sistem membatalkan tugas "' . $task->judul . '" karena tidak diverifikasi admin pada hari penyerahan.',
+                ]);
+            });
+        }
+    }
 }

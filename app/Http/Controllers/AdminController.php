@@ -73,6 +73,9 @@ class AdminController extends Controller
      */
     public function dashboard(Request $request)
     {
+        // Auto-cancel tasks in 'review' that were not approved on their submission day
+        ProjectTask::cleanupExpiredReviews();
+
         $currentAdmin = Auth::user();
         $adminRole = $currentAdmin->role;
         $isSuperAdmin = $adminRole === 'superadmin';

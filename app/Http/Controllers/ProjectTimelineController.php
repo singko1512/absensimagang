@@ -1051,17 +1051,48 @@ class ProjectTimelineController extends Controller
             return back()->with('error_swal', 'Tugas ini sudah diambil oleh peserta lain.');
         }
 
+        $userId = Auth::id();
+
         // Enforce Focused Workflow: check if user already has an active task
-        $hasActiveTask = ProjectTask::where('user_id', Auth::id())
+        $activeTasks = ProjectTask::where('user_id', $userId)
             ->whereIn('status', ['sedang_dikerjakan', 'review', 'revision'])
-            ->exists();
-        if ($hasActiveTask) {
-            return back()->with('error_swal', 'Anda hanya dapat mengambil satu tugas dalam satu waktu. Selesaikan tugas aktif Anda terlebih dahulu.');
+            ->get();
+
+        if ($activeTasks->isNotEmpty()) {
+            // Allow ONLY if the sole active task is a module assignment for the same module as this task
+            $onlyModuleAssignments = $activeTasks->filter(fn ($t) => $t->isModuleAssignment());
+            $otherActiveTasks      = $activeTasks->filter(fn ($t) => !$t->isModuleAssignment());
+
+            $moduleAssignmentForThisTask = $task->module_id
+                ? $onlyModuleAssignments->firstWhere('module_id', $task->module_id)
+                : null;
+
+            if ($otherActiveTasks->isNotEmpty() || ($onlyModuleAssignments->isEmpty()) || !$moduleAssignmentForThisTask) {
+                return back()->with('error_swal', 'Anda hanya dapat mengambil satu tugas dalam satu waktu. Selesaikan tugas aktif Anda terlebih dahulu.');
+            }
+
+            // Auto-cancel the parent module assignment task
+            DB::transaction(function () use ($moduleAssignmentForThisTask, $userId) {
+                DB::table('md_project_task_participants')
+                    ->where('task_id', $moduleAssignmentForThisTask->id)
+                    ->where('user_id', $userId)
+                    ->delete();
+                $moduleAssignmentForThisTask->delete();
+                if ($moduleAssignmentForThisTask->module_id) {
+                    $module = ProjectModule::find($moduleAssignmentForThisTask->module_id);
+                    $module?->recalculateProgress();
+                }
+            });
+
+            ActivityLog::create([
+                'user_id'    => $userId,
+                'project_id' => $moduleAssignmentForThisTask->project_id,
+                'aktivitas'  => Auth::user()->nama . ' membatalkan pengerjaan modul dan beralih ke sub-tugas: ' . $task->judul,
+            ]);
         }
 
         // Pastikan user terdaftar di project ini (atau project has no members)
         $project = $task->project;
-        $userId = Auth::id();
         if ($project->members()->exists() && ! $project->members()->where('md_user.id', $userId)->exists()) {
             return back()->with('error_swal', 'Anda belum terdaftar sebagai anggota proyek ini.');
         }
@@ -1072,16 +1103,16 @@ class ProjectTimelineController extends Controller
         }
 
         $task->update([
-            'user_id' => Auth::id(),
-            'status' => 'sedang_dikerjakan',
+            'user_id' => $userId,
+            'status'  => 'sedang_dikerjakan',
         ]);
 
         // Compatibility Layer
         ProjectTaskParticipant::updateOrCreate(
-            ['task_id' => $task->id, 'user_id' => Auth::id()],
+            ['task_id' => $task->id, 'user_id' => $userId],
             [
-                'status' => 'joined',
-                'joined_at' => now(),
+                'status'                  => 'joined',
+                'joined_at'               => now(),
                 'contribution_percentage' => 100.00,
             ]
         );
@@ -1089,9 +1120,9 @@ class ProjectTimelineController extends Controller
         $task->recalculateModuleProgress();
 
         ActivityLog::create([
-            'user_id' => Auth::id(),
+            'user_id'    => $userId,
             'project_id' => $task->project_id,
-            'aktivitas' => Auth::user()->nama.' mengambil tugas: '.$task->judul,
+            'aktivitas'  => Auth::user()->nama . ' mengambil tugas: ' . $task->judul,
         ]);
 
         return back()->with('success_swal', 'Tugas pekerjaan berhasil diambil.');

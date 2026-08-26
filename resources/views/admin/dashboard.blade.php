@@ -807,6 +807,227 @@
     .btn-module-collapse[aria-expanded="true"] .collapse-hint-text {
         color: var(--primary) !important;
     }
+
+    /* ================================================================
+       RESPONSIVE ADMIN PANEL
+       ================================================================ */
+    @media (max-width: 991px) {
+        /* Tabs: allow horizontal scrolling on tablet/mobile */
+        .admin-tabs {
+            display: flex;
+            overflow-x: auto;
+            white-space: nowrap;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            border-radius: 12px;
+            padding: 4px;
+            width: 100%;
+        }
+        .admin-tabs::-webkit-scrollbar { display: none; }
+        .admin-tabs .tab-btn {
+            flex-shrink: 0;
+            padding: 0.55rem 0.9rem;
+            font-size: 0.8rem;
+        }
+
+        /* Stats grid: 2 cols on tablet */
+        .admin-stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        /* Filter form: wrap items */
+        .admin-card .d-flex.flex-wrap.justify-content-between.align-items-end {
+            gap: 0.75rem;
+        }
+        .filter-select {
+            min-width: 100px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .admin-wrap {
+            width: calc(100% - 1rem);
+            padding: 1.4rem 0 2rem;
+        }
+
+        /* Header: stack logo + title / logout vertically */
+        .admin-wrap > .d-flex.flex-wrap.justify-content-between.align-items-center:first-of-type {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.85rem;
+        }
+
+        /* Stats grid: 1 col on small mobile */
+        .admin-stats-grid {
+            grid-template-columns: 1fr;
+        }
+
+        /* Admin stat card: make smaller */
+        .admin-stat-card {
+            padding: 0.85rem;
+        }
+        .admin-stat-val {
+            font-size: 1.2rem;
+        }
+
+        /* Tabs: compact + scrollable */
+        .admin-tabs .tab-btn {
+            padding: 0.45rem 0.75rem;
+            font-size: 0.76rem;
+            gap: 0.25rem;
+        }
+        .admin-tabs .tab-btn i {
+            font-size: 0.8rem;
+        }
+
+        /* Table: horizontal scroll */
+        .table-responsive { overflow-x: auto; }
+        .data-table { min-width: 700px; }
+
+        /* Admin card padding reduction */
+        .admin-card.p-4 {
+            padding: 1rem !important;
+        }
+
+        /* Monitor grid: 1 col */
+        .monitor-grid {
+            grid-template-columns: 1fr;
+        }
+
+        /* Monitor actions: wrap */
+        .monitor-actions {
+            flex-direction: column;
+        }
+        .monitor-actions > form {
+            width: 100%;
+        }
+        .monitor-actions > form button,
+        .monitor-actions > form .d-flex {
+            width: 100%;
+        }
+        .monitor-actions .d-flex.gap-2.flex-grow-1 {
+            flex-direction: column;
+        }
+
+        /* Timeline project rows */
+        #panel-timeline > .admin-card.p-4 {
+            padding: 0.85rem !important;
+        }
+        #panel-timeline .project-row-header {
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 0.75rem;
+        }
+        #panel-timeline .project-row-header > .d-flex {
+            width: 100%;
+            justify-content: flex-start;
+        }
+
+        /* Comparison bars */
+        #panel-timeline .comparison-bar-row {
+            display: grid;
+            grid-template-columns: 88px minmax(0, 1fr) auto;
+            gap: 0.45rem;
+        }
+        #panel-timeline .comparison-bar-label {
+            width: auto;
+            flex-basis: auto;
+        }
+
+        /* Gantt chart */
+        .gantt-row { min-width: 540px; }
+        .gantt-label { width: 130px; }
+
+        /* Timeline days scroll */
+        .timeline-days {
+            grid-auto-columns: minmax(98px, 108px);
+        }
+
+        /* Form rows: stack on mobile */
+        .row.g-3 > .col-md-2,
+        .row.g-3 > .col-md-3,
+        .row.g-3 > .col-md-4,
+        .row.g-3 > .col-md-5,
+        .row.g-3 > .col-md-6,
+        .row.g-2 > .col-md-2,
+        .row.g-2 > .col-md-3,
+        .row.g-2 > .col-md-4,
+        .row.g-2 > .col-md-5 {
+            flex: 0 0 100%;
+            max-width: 100%;
+        }
+
+        /* Employee check grid: 1 col */
+        .employee-check-grid {
+            grid-template-columns: 1fr;
+        }
+
+        /* Member selector: full width */
+        .member-selector {
+            width: 100%;
+        }
+
+        /* Priority options: 1 col */
+        .priority-options {
+            grid-template-columns: 1fr;
+        }
+
+        /* Sertifikat table: scrollable */
+        .table-responsive {
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Kanban board: 1 col */
+        .kanban-board {
+            grid-template-columns: 1fr;
+        }
+
+        /* Button groups: wrap */
+        .d-flex.gap-2.flex-wrap {
+            gap: 0.5rem !important;
+        }
+
+        /* Project member chips */
+        .project-members {
+            margin-top: 0.35rem;
+        }
+
+        /* Modal: full width on mobile */
+        .modal-clean .modal-dialog {
+            margin: 0.5rem;
+        }
+
+        /* Input group adjustments */
+        .form-control-admin {
+            font-size: 0.85rem;
+            padding: 0.65rem 0.85rem;
+        }
+
+        /* Schedule table */
+        .schedule-select {
+            min-width: 60px;
+            font-size: 0.72rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        /* Ultra-small: collapse more elements */
+        .admin-tabs .tab-btn span:not(.fa-solid) {
+            display: none;
+        }
+        .admin-tabs .tab-btn i {
+            font-size: 0.95rem;
+        }
+        .admin-tabs .tab-btn {
+            padding: 0.55rem 0.75rem;
+        }
+        .btn-export-excel,
+        .btn-export-pdf,
+        .btn-dice {
+            font-size: 0.78rem;
+            padding: 0.5rem 0.75rem;
+        }
+    }
 </style>
 @endsection
 
